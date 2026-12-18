@@ -45,6 +45,8 @@ textarea{min-height:84px;resize:vertical}
 .list button span{color:var(--muted);font-size:14px;margin-left:6px}
 #kamera{margin-top:10px;border-radius:10px;overflow:hidden;background:#000}
 #kamera:empty{display:none}
+.kamWrap{position:relative}#kamVideo{display:block;width:100%;max-height:60vh;object-fit:cover}
+.kamKotak{position:absolute;left:25%;top:25%;width:50%;height:50%;border:3px solid #fff;border-radius:8px;box-shadow:0 0 0 9999px rgba(0,0,0,.25);pointer-events:none}
 .toast{position:fixed;left:16px;right:16px;bottom:16px;max-width:600px;margin:0 auto;background:var(--green);color:#fff;padding:14px 16px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
 .toast.err{background:#a3271b}
 .hide{display:none!important}
@@ -141,8 +143,10 @@ const GOOGLE_CLIENT_ID = '873558053713-ub40dnks38ihltghvfuqndr8imqnat5p.apps.goo
 // ===============================
 
 const JARAK_OTOMATIS_M = 300;   // toko dipilih otomatis bila sejauh ini atau kurang
-const LIB_SCAN = ['https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js',
-                  'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js'];
+const LIB_JSQR = ['https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js',
+                  'https://unpkg.com/jsqr@1.4.0/dist/jsQR.js'];
+const LIB_ZXING = ['https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js',
+                   'https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js'];
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -156,7 +160,7 @@ let akun = bacaLokal('kv_akun', null);       // {nama, email} setelah server men
 let token = bacaLokal('kv_token', '');       // tanda masuk Google (berlaku sekitar 1 jam)
 let teknisi = akun ? akun.nama : '';
 let k = baru();             // kunjungan yang sedang diisi
-let scanner = null;
+let kam = null;              // kamera pemindai yang sedang terbuka
 
 function baru() {
   return {id: '', waktuTiba: 0, lat: '', lng: '', akurasi: '', toko: '', wilayah: '', caraPilih: '', jarak: ''};
@@ -314,19 +318,109 @@ function ubahToko() {
 }
 
 // ---------- scan barcode ----------
-function muatLib(i = 0) {
-  if (window.Html5Qrcode) return Promise.resolve();
-  if (i >= LIB_SCAN.length) return Promise.reject(new Error('lib'));
+// Dua pembaca dipakai bergantian (jsQR dan ZXing). Gambar dibuat hitam-putih dan
+// bagian tengah diperbesar dulu, karena label QR kecil dan pudar sering gagal dibaca langsung.
+function muatSatu(daftar, adaGlobal, i = 0) {
+  if (adaGlobal()) return Promise.resolve();
+  if (i >= daftar.length) return Promise.reject(new Error('lib'));
   return new Promise((ok, gagal) => {
-    const s = document.createElement('script'); s.src = LIB_SCAN[i];
-    s.onload = ok; s.onerror = () => { s.remove(); muatLib(i + 1).then(ok, gagal); };
+    const s = document.createElement('script'); s.src = daftar[i];
+    s.onload = ok; s.onerror = () => { s.remove(); muatSatu(daftar, adaGlobal, i + 1).then(ok, gagal); };
     document.head.appendChild(s);
   });
 }
-function formatScan() {
-  const F = window.Html5QrcodeSupportedFormats || {};
-  return ['QR_CODE', 'CODE_128', 'CODE_39', 'CODE_93', 'EAN_13', 'EAN_8', 'UPC_A', 'UPC_E', 'ITF', 'CODABAR', 'DATA_MATRIX']
-    .map(n => F[n]).filter(v => v !== undefined);
+async function muatLib() {
+  const h = await Promise.allSettled([muatSatu(LIB_JSQR, () => !!window.jsQR), muatSatu(LIB_ZXING, () => !!window.ZXing)]);
+  if (!window.jsQR && !window.ZXing) throw new Error('lib');
+}
+function abu(rgba, w, h) {
+  const g = new Uint8ClampedArray(w * h);
+  for (let i = 0, p = 0; i < g.length; i++, p += 4) g[i] = (rgba[p] * 77 + rgba[p + 1] * 150 + rgba[p + 2] * 29) >> 8;
+  return g;
+}
+function otsu(g) {
+  const hist = new Array(256).fill(0); for (const v of g) hist[v]++;
+  let sum = 0; for (let i = 0; i < 256; i++) sum += i * hist[i];
+  let sB = 0, wB = 0, best = 0, t = 128;
+  for (let i = 0; i < 256; i++) {
+    wB += hist[i]; if (!wB) continue; const wF = g.length - wB; if (!wF) break;
+    sB += i * hist[i]; const mB = sB / wB, mF = (sum - sB) / wF, v = wB * wF * (mB - mF) * (mB - mF);
+    if (v > best) { best = v; t = i; }
+  }
+  return t;
+}
+function keRGBA(g, ambang) {
+  const out = new Uint8ClampedArray(g.length * 4);
+  for (let i = 0, p = 0; i < g.length; i++, p += 4) { const v = ambang == null ? g[i] : (g[i] > ambang ? 255 : 0); out[p] = out[p + 1] = out[p + 2] = v; out[p + 3] = 255; }
+  return out;
+}
+// perbesar bagian tengah (potong) dengan interpolasi bilinear
+function potongBesar(g, w, h, fx, fy, fw, fh, skala) {
+  const x0 = Math.floor(w * fx), y0 = Math.floor(h * fy), cw = Math.floor(w * fw), ch = Math.floor(h * fh);
+  const W = Math.floor(cw * skala), H = Math.floor(ch * skala), o = new Uint8ClampedArray(W * H);
+  for (let y = 0; y < H; y++) { const sy = y0 + (y + 0.5) / skala - 0.5, yi = Math.max(0, Math.min(h - 2, Math.floor(sy))), dy = Math.min(1, Math.max(0, sy - yi));
+    for (let x = 0; x < W; x++) { const sx = x0 + (x + 0.5) / skala - 0.5, xi = Math.max(0, Math.min(w - 2, Math.floor(sx))), dx = Math.min(1, Math.max(0, sx - xi)), i = yi * w + xi;
+      o[y * W + x] = (g[i] * (1 - dx) + g[i + 1] * dx) * (1 - dy) + (g[i + w] * (1 - dx) + g[i + w + 1] * dx) * dy; } }
+  return {g: o, w: W, h: H};
+}
+function pakaiZX(ZX, g, W, H) {
+  if (!ZX) return null;
+  try {
+    const src = new ZX.RGBLuminanceSource(g, W, H);
+    for (const B of [ZX.HybridBinarizer, ZX.GlobalHistogramBinarizer]) {
+      try { const r = new ZX.MultiFormatReader(); r.setHints(petunjukZX(ZX)); return r.decode(new ZX.BinaryBitmap(new B(src))).getText(); } catch (e) {}
+    }
+  } catch (e) {}
+  return null;
+}
+let _petunjuk = null;
+function petunjukZX(ZX) {
+  if (_petunjuk) return _petunjuk;
+  const F = ZX.BarcodeFormat, h = new Map();
+  h.set(ZX.DecodeHintType.POSSIBLE_FORMATS, [F.QR_CODE, F.DATA_MATRIX, F.CODE_128, F.CODE_39, F.CODE_93, F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.ITF, F.CODABAR]);
+  h.set(ZX.DecodeHintType.TRY_HARDER, true);
+  return (_petunjuk = h);
+}
+function bacaQR(jsQR, rgba, w, h, lengkap, ZX) {
+  const coba = (g, W, H) => {
+    const a = otsu(g), b = new Uint8ClampedArray(g.length);
+    for (let i = 0; i < g.length; i++) b[i] = g[i] > a ? 255 : 0;
+    if (jsQR) for (const x of [g, b]) { const r = jsQR(keRGBA(x), W, H, {inversionAttempts: 'attemptBoth'}); if (r && r.data) return r.data; }
+    for (const x of [g, b]) { const t = pakaiZX(ZX, x, W, H); if (t) return t; }
+    return null;
+  };
+  const g = abu(rgba, w, h);
+  let t = coba(g, w, h); if (t) return t;
+  const bagian = lengkap ? [[0.25, 0.25, 0.5, 0.5], [0, 0, 0.6, 1], [0.4, 0, 0.6, 1], [0, 0, 1, 1]] : [[0.25, 0.25, 0.5, 0.5]];
+  for (const [fx, fy, fw, fh] of bagian) {
+    const skala = Math.min(3, 1400 / Math.max(w * fw, h * fh));
+    if (skala < 1.3) continue;
+    const b = potongBesar(g, w, h, fx, fy, fw, fh, skala);
+    t = coba(b.g, b.w, b.h); if (t) return t;
+  }
+  return null;
+}
+
+const FORMAT_ASLI = ['qr_code', 'data_matrix', 'code_128', 'code_39', 'code_93', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'itf', 'codabar'];
+let detektorAsli = null;
+async function siapkanDetektorAsli() {
+  if (detektorAsli !== null || !('BarcodeDetector' in window)) return;
+  try {
+    const ada = await BarcodeDetector.getSupportedFormats();
+    const f = FORMAT_ASLI.filter(x => ada.includes(x));
+    detektorAsli = f.length ? new BarcodeDetector({formats: f}) : false;
+  } catch (e) { detektorAsli = false; }
+}
+async function bacaAsli(sumber) {
+  if (!detektorAsli) return null;
+  try { const r = await detektorAsli.detect(sumber); return r && r.length ? r[0].rawValue : null; } catch (e) { return null; }
+}
+// gambar sumber (video atau foto) ke kanvas, sisi terpanjang paling banyak 'maks' piksel
+function keKanvas(sumber, w, h, maks) {
+  const k = Math.min(1, maks / Math.max(w, h)), W = Math.round(w * k), H = Math.round(h * k);
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d', {willReadFrequently: true}); x.drawImage(sumber, 0, 0, W, H);
+  return {data: x.getImageData(0, 0, W, H).data, w: W, h: H};
 }
 function hasilScan(teks, cara) {
   $('noSeri').value = String(teks).trim();
@@ -335,35 +429,65 @@ function hasilScan(teks, cara) {
   if (navigator.vibrate) navigator.vibrate(80);
 }
 async function mulaiScan() {
+  if (kam) return;
   $('scanStatus').textContent = 'Membuka kamera...';
-  try { await muatLib(); } catch (e) { $('scanStatus').textContent = 'Pemindai belum termuat (sinyal?). Ketik nomor seri manual.'; return; }
+  const lib = muatLib().catch(() => null); siapkanDetektorAsli();
+  let stream;
   try {
-    $('kamera').innerHTML = '<div id="kameraIsi"></div>';
-    scanner = new Html5Qrcode('kameraIsi', {formatsToSupport: formatScan(), experimentalFeatures: {useBarCodeDetectorIfSupported: true}, verbose: false});
-    await scanner.start({facingMode: 'environment'}, {fps: 10, qrbox: (w, h) => ({width: Math.floor(w * 0.85), height: Math.floor(Math.min(h, w) * 0.45)})},
-      teks => { hasilScan(teks, 'kamera'); stopScan(); }, () => {});
-    $('btnStopScan').classList.remove('hide');
-    $('scanStatus').textContent = 'Arahkan kamera ke barcode di label unit.';
+    stream = await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: {ideal: 'environment'}, width: {ideal: 1920}, height: {ideal: 1080}}});
   } catch (e) {
-    $('kamera').innerHTML = '';
-    $('scanStatus').textContent = 'Kamera tidak bisa dibuka. Izinkan kamera, atau pakai Foto barcode, atau ketik manual.';
+    $('scanStatus').textContent = 'Kamera tidak bisa dibuka. Izinkan kamera, atau pakai Foto barcode, atau ketik manual.'; return;
   }
+  $('kamera').innerHTML = '<div class="kamWrap"><video id="kamVideo" playsinline muted autoplay></video><div class="kamKotak"></div></div>';
+  const v = $('kamVideo'); v.setAttribute('playsinline', ''); v.muted = true; v.srcObject = stream;
+  kam = {stream, aktif: true, putaran: 0};
+  try { await v.play(); } catch (e) {}
+  try { const t = stream.getVideoTracks()[0], c = t.getCapabilities ? t.getCapabilities() : {};
+    if (c.focusMode && c.focusMode.includes('continuous')) await t.applyConstraints({advanced: [{focusMode: 'continuous'}]}); } catch (e) {}
+  $('btnStopScan').classList.remove('hide');
+  $('scanStatus').textContent = 'Taruh QR/barcode di kotak tengah, jarak sekitar 10-15 cm, tunggu sampai fokus.';
+  await lib;
+  if (!window.jsQR && !window.ZXing && !detektorAsli) $('scanStatus').textContent = 'Pemindai belum termuat (sinyal?). Coba Foto barcode atau ketik manual.';
+  const ulang = async () => {
+    if (!kam || !kam.aktif) return;
+    if (v.readyState >= 2 && v.videoWidth) {
+      let t = await bacaAsli(v);
+      if (!t) { const g = keKanvas(v, v.videoWidth, v.videoHeight, 1280); kam.putaran++;
+        t = bacaQR(window.jsQR, g.data, g.w, g.h, kam.putaran % 4 === 0, window.ZXing); }
+      if (t && kam && kam.aktif) { hasilScan(t, 'kamera'); stopScan(); return; }
+    }
+    if (kam && kam.aktif) kam.timer = setTimeout(ulang, 250);
+  };
+  ulang();
 }
 async function stopScan() {
-  if (scanner) { try { await scanner.stop(); } catch (e) {} try { scanner.clear(); } catch (e) {} scanner = null; }
+  if (kam) { kam.aktif = false; clearTimeout(kam.timer); try { kam.stream.getTracks().forEach(t => t.stop()); } catch (e) {} kam = null; }
   $('kamera').innerHTML = ''; $('btnStopScan').classList.add('hide');
+}
+function bukaGambar(file) {
+  return new Promise((ok, gagal) => {
+    const u = URL.createObjectURL(file), img = new Image();
+    img.onload = () => { URL.revokeObjectURL(u); ok(img); };
+    img.onerror = () => { URL.revokeObjectURL(u); gagal(new Error('gambar')); };
+    img.src = u;
+  });
 }
 async function scanFoto(file) {
   if (!file) return;
   $('scanStatus').textContent = 'Membaca foto...';
   try {
-    await muatLib();
-    const div = document.createElement('div'); div.id = 'fotoTmp'; div.className = 'hide'; document.body.appendChild(div);
-    const f = new Html5Qrcode('fotoTmp', {formatsToSupport: formatScan(), experimentalFeatures: {useBarCodeDetectorIfSupported: true}, verbose: false});
-    try { hasilScan(await f.scanFile(file, false), 'foto'); }
-    finally { try { f.clear(); } catch (e) {} div.remove(); }
+    const [img] = await Promise.all([bukaGambar(file), muatLib().catch(() => null), siapkanDetektorAsli()]);
+    let t = await bacaAsli(img);
+    for (const maks of [1600, 1000, 2400]) {
+      if (t) break;
+      const g = keKanvas(img, img.naturalWidth, img.naturalHeight, maks);
+      t = bacaQR(window.jsQR, g.data, g.w, g.h, true, window.ZXing);
+      await new Promise(r => setTimeout(r, 0));
+    }
+    if (t) hasilScan(t, 'foto');
+    else $('scanStatus').textContent = 'Barcode di foto tidak terbaca. Foto lebih dekat (QR memenuhi sepertiga layar) dan terang, atau ketik manual.';
   } catch (e) {
-    $('scanStatus').textContent = 'Barcode di foto tidak terbaca. Coba lebih dekat dan terang, atau ketik manual.';
+    $('scanStatus').textContent = 'Foto tidak bisa dibuka. Coba lagi, atau ketik manual.';
   }
   $('fileFoto').value = '';
 }
