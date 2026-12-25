@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Cek Stok Sparepart</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Cek stok dan harga sparepart">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0b5c4b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ikon-192.png">
+<link rel="apple-touch-icon" href="ikon-192.png">
+<style>
+:root{--bg:#f4f6f5;--kt:#fff;--t1:#14201c;--t2:#56655f;--gr:#dbe2df;--ut:#0b5c4b;--utt:#fff;--ada:#136c3a;--adab:#e2f4e8;--ksg:#a3241c;--ksgb:#fbe9e7;--jln:#7a4d00;--jlnb:#fdf0d5}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1513;--kt:#18211e;--t1:#e8efec;--t2:#a2b1ab;--gr:#2c3834;--ut:#0b5c4b;--utt:#fff;--ada:#7fdca2;--adab:#123522;--ksg:#ffb0a8;--ksgb:#43201d;--jln:#f4cf87;--jlnb:#3d2f10}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--t1);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #4aa890;outline-offset:2px}
+.dlm{max-width:900px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
+header{background:var(--ut);color:var(--utt);padding:calc(14px + env(safe-area-inset-top)) 0 14px}
+header .dlm{display:flex;align-items:center;gap:12px}
+header .ket{flex:1;min-width:0}
+h1{font-size:20px;line-height:1.25;margin:0}
+#stamp{margin:3px 0 0;font-size:13px;opacity:.92}
+#muat{flex:none;min-height:44px;padding:0 14px;border:1px solid rgba(255,255,255,.55);border-radius:10px;background:transparent;color:inherit;font-size:14px;font-weight:600}
+#muat[disabled]{opacity:.6;cursor:default}
+.alat{position:sticky;top:0;z-index:2;background:var(--bg);padding:12px 0 8px;border-bottom:1px solid var(--gr)}
+#q{width:100%;min-height:48px;padding:0 14px;border:1px solid var(--gr);border-radius:12px;background:var(--kt);-webkit-appearance:none;appearance:none}
+#q::placeholder{color:var(--t2);opacity:1}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 16px 0;margin:0 -16px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;min-height:40px;padding:0 14px;border:1px solid var(--gr);border-radius:999px;background:var(--kt);font-size:14px}
+.chips button[aria-pressed=true]{background:var(--ut);border-color:var(--ut);color:var(--utt);font-weight:600}
+#kbr{margin:12px 0 0;padding:10px 14px;border-radius:12px;background:var(--jlnb);color:var(--jln);font-size:14px}
+#cnt{margin:12px 0 8px;color:var(--t2);font-size:14px}
+ul{list-style:none;margin:0;padding:0;background:var(--kt);border:1px solid var(--gr);border-radius:14px;overflow:hidden}
+li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 14px;border-top:1px solid var(--gr)}
+li:first-child{border-top:0}
+.nm{font-weight:600;overflow-wrap:anywhere}
+.nm.tn{font-weight:400;color:var(--t2)}
+.hg{text-align:right;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kd{font-size:13px;color:var(--t2);overflow-wrap:anywhere;align-self:start;display:flex;flex-wrap:wrap;align-items:center;gap:0 8px}
+.kd code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+.st{text-align:right;font-size:13px;display:flex;flex-direction:column;align-items:flex-end;gap:4px;align-self:start;padding-top:4px}
+.st span{padding:2px 9px;border-radius:999px;font-weight:600;white-space:nowrap}
+.ada{background:var(--adab);color:var(--ada)}.ksg{background:var(--ksgb);color:var(--ksg)}.jln{background:var(--jlnb);color:var(--jln)}
+.cp{border:1px solid var(--gr);border-radius:8px;background:none;color:var(--t2);font-size:12px;font-weight:400;min-height:28px;padding:0 8px;margin:2px 0;position:relative;vertical-align:1px}
+.cp::after{content:"";position:absolute;inset:-6px -4px}
+.cp.ok{background:var(--adab);color:var(--ada);border-color:transparent}
+.ksong{display:block;padding:32px 16px;text-align:center;color:var(--t2)}
+#lagi{display:block;width:100%;min-height:48px;margin:12px 0;border:1px solid var(--gr);border-radius:12px;background:var(--kt);font-weight:600}
+footer{padding-top:14px!important;padding-bottom:calc(32px + env(safe-area-inset-bottom))!important;color:var(--t2);font-size:13px}
+footer p{margin:0}
+@media (max-height:480px){.alat{position:static}}
+</style>
+</head>
+<body>
+<header><div class="dlm"><div class="ket"><h1>Cek Stok Sparepart</h1><p id="stamp" role="status">Memuat data stok...</p></div><button type="button" id="muat">Perbarui</button></div></header>
+<div class="alat"><div class="dlm">
+<input id="q" type="search" enterkeyhint="search" placeholder="Cari kode atau nama sparepart" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Cari kode atau nama sparepart">
+<div class="chips" id="fS" role="group" aria-label="Status"></div>
+<div class="chips" id="fB" role="group" aria-label="Merek"></div>
+</div></div>
+<main class="dlm">
+<p id="kbr" role="alert" hidden></p>
+<p id="cnt" aria-live="polite"></p>
+<ul id="tbl" hidden></ul>
+<button type="button" id="lagi" hidden></button>
+</main>
+<footer class="dlm"><p>Harga sudah termasuk PPN 11%. Jumlah stok tidak ditampilkan.</p></footer>
+<script>
+(function(){
+var API_URL='https://script.google.com/macros/s/AKfycbyBaB7lszxppRMwwF3z6DZCukCCZvM0KYpiyfehtKvgLI5rapYHnajtHEFnWBGJl34D8g/exec';
+var DASAR=null,HIDUP=null,DATA=[],S={q:'',b:'',s:0,n:100},LIM=100,LS='cekstok.1',sibuk=false,terakhir=0;
+var ST=[[0,'Semua'],[1,'Stok ada'],[2,'Dalam perjalanan'],[3,'Stok kosong']],MEREK=['MIYAKO','RINNAI','SHIMIZU','MICOOK'];
+function $(i){return document.getElementById(i)}
+function kunci(c){return String(c).replace(/[ *]/g,'').toUpperCase()}
+function norm(s){return String(s).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
+function fm(n){return Math.round(n).toLocaleString('id-ID')}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function nmB(x){return x.charAt(0)+x.slice(1).toLowerCase()}
+/* umur DO dalam hari, tanggal hari ini menurut WITA */
+function umur(d){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');if(!m)return '';var n=Math.floor((Date.now()+8*36e5)/864e5)-Math.floor(Date.UTC(+m[1],m[2]-1,+m[3])/864e5);return n>=0?' · '+n+' hr':''}
+
+/* ---- gabungkan daftar tetap (kode, nama, merek, harga) dengan status dari sheet ---- */
+function gabung(){
+  if(!DASAR||!HIDUP)return;
+  var M=new Map();
+  Object.keys(HIDUP.m).forEach(function(b){var k=HIDUP.m[b];k.a.forEach(function(c){M.set(c,[b,1,''])});k.k.forEach(function(c){M.set(c,[b,0,''])});k.j.forEach(function(x){M.set(x[0],[b,x[1],x[2]||''])})});
+  /* harga dan nama dari sheet, bila dikirim: harga 0 berarti belum ada, nama hanya untuk yang belum bernama */
+  var H=new Map();(HIDUP.h||[]).forEach(function(x){H.set(x[0],x)});
+  function jadi(k,nm,mr,h,hg){var x=H.get(kunci(k));if(x){if(x[1]>0)hg=x[1];if((!nm||nm===k)&&x[2])nm=x[2]}return [k,nm,mr,h?h[1]:0,norm(k+' '+nm),hg||0,h?h[2]:'']}
+  DATA=DASAR.map(function(r){var c=kunci(r[0]),h=M.get(c);M.delete(c);return jadi(r[0],r[1],r[2],h,r[3])});
+  M.forEach(function(h,c){DATA.push(jadi(c,'',h[0],h,0))});
+}
+function cocok(r){
+  if(S.b&&r[2]!==S.b)return false;
+  if(S.s===1&&!(r[3]&1))return false;if(S.s===2&&r[3]!==2)return false;if(S.s===3&&r[3]!==0)return false;
+  return !S.q||S.q.split(' ').every(function(t){return r[4].indexOf(t)>-1});
+}
+function tombol(){
+  $('fS').innerHTML=ST.map(function(x){return '<button type="button" data-s="'+x[0]+'" aria-pressed="'+(S.s===x[0])+'">'+x[1]+'</button>'}).join('');
+  $('fB').innerHTML=[['','Semua merek']].concat(MEREK.filter(function(b){return DATA.some(function(r){return r[2]===b})}).map(function(b){return [b,nmB(b)]})).map(function(x){return '<button type="button" data-b="'+x[0]+'" aria-pressed="'+(S.b===x[0])+'">'+x[1]+'</button>'}).join('');
+}
+function salin(t){return '<button type="button" class="cp" data-k="'+esc(t)+'" aria-label="Salin '+esc(t)+'">Salin</button>'}
+function baris(r){var on=r[3]&1;
+  return '<li><div class="nm'+(r[1]?'':' tn')+'">'+(r[1]?esc(r[1])+' '+salin(r[1]):'Nama belum tersedia')+'</div><div class="hg">'+(r[5]>0?'Rp '+fm(r[5]):'–')+'</div>'+
+    '<div class="kd"><code>'+esc(r[0])+'</code>'+salin(r[0])+'<span>'+esc(nmB(r[2]))+'</span></div><div class="st"><span class="'+(on?'ada':'ksg')+'">'+(on?'Stok ada':'Stok kosong')+'</span>'+(r[3]===2?'<span class="jln">Dalam perjalanan'+umur(r[6])+'</span>':'')+'</div></li>'}
+function gambar(){
+  if(!DATA.length)return;
+  var rs=DATA.filter(cocok),t=rs.slice(0,S.n),sisa=rs.length-t.length;
+  $('cnt').textContent=fm(t.length)+' dari '+fm(rs.length)+' sparepart';
+  $('tbl').hidden=false;
+  $('tbl').innerHTML=t.length?t.map(baris).join(''):'<li class="ksong">'+(S.q?'Tidak ditemukan untuk "'+esc($('q').value.trim())+'"'+(S.s||S.b?' pada pilihan ini':'')+'.':'Tidak ada data.')+'</li>';
+  $('lagi').hidden=!sisa;$('lagi').textContent='Tampilkan '+fm(Math.min(LIM,sisa))+' berikutnya';
+}
+function pilih(o){Object.keys(o).forEach(function(k){S[k]=o[k]});S.n=LIM;tombol();gambar()}
+$('fS').addEventListener('click',function(e){var t=e.target.closest('button');if(t)pilih({s:+t.dataset.s})});
+$('fB').addEventListener('click',function(e){var t=e.target.closest('button');if(t)pilih({b:t.dataset.b})});
+$('lagi').addEventListener('click',function(){S.n+=LIM;gambar()});
+var jeda=null;$('q').addEventListener('input',function(){clearTimeout(jeda);jeda=setTimeout(function(){S.q=norm($('q').value);S.n=LIM;gambar()},120)});
+$('q').addEventListener('keydown',function(e){if(e.key==='Enter')$('q').blur()});
+function salinCara2(t){var a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();return ok}
+$('tbl').addEventListener('click',function(e){var b=e.target.closest('.cp');if(!b)return;var t=b.dataset.k;
+  (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t).then(function(){return true},function(){return salinCara2(t)}):Promise.resolve(salinCara2(t))).then(function(ok){b.textContent=ok?'Tersalin':'Gagal';b.classList.toggle('ok',ok);setTimeout(function(){b.textContent='Salin';b.classList.remove('ok')},1500)})});
+
+/* ---- ambil data ---- */
+function tunggu(ms){return new Promise(function(r){setTimeout(r,ms)})}
+function ambil(u,o,ms){var c=window.AbortController?new AbortController():null,t=setTimeout(function(){if(c)c.abort()},ms);return fetch(u,Object.assign(c?{signal:c.signal}:{},o)).then(function(r){if(!r.ok)throw Error(r.status);return r.json()}).finally(function(){clearTimeout(t)})}
+function sah(j){return !!(j&&j.ok&&typeof j.per==='string'&&j.m&&typeof j.m==='object')}
+async function dasar(){for(var n=0;!DASAR;n++){try{DASAR=await ambil('dasar.json',{},30000)}catch(e){if(n>=2)throw e;await tunggu(1500)}}}
+async function stok(){for(var n=0;;n++){try{var j=await ambil(API_URL+(API_URL.indexOf('?')<0?'?':'&')+'app=stok',{credentials:'omit',redirect:'follow',cache:'no-store'},30000);if(sah(j))return j;throw Error('jawaban')}catch(e){if(n>=2)throw e;await tunggu([1500,4000][n])}}}
+function stempel(t){$('stamp').textContent=t}
+function kabar(t){$('kbr').hidden=!t;$('kbr').textContent=t||''}
+function per(){return 'Stok per '+HIDUP.per+' WITA'}
+async function perbarui(){
+  if(sibuk)return;sibuk=true;$('muat').disabled=true;kabar('');stempel(HIDUP&&DATA.length?per()+' · memeriksa yang terbaru...':'Memuat data stok...');
+  try{
+    var s=stok();s.catch(function(){});await dasar();
+    if(HIDUP&&!DATA.length){gabung();tombol();gambar();stempel(per()+' · memeriksa yang terbaru...')}
+    var j=await s,isi=function(x){return JSON.stringify([x.m,x.h])},beda=!HIDUP||isi(j)!==isi(HIDUP);HIDUP=j;terakhir=Date.now();
+    if(beda||!DATA.length){gabung();tombol();gambar()}
+    stempel(per()+' · '+fm(DATA.length)+' sparepart');
+    try{localStorage.setItem(LS,JSON.stringify(j))}catch(e){}
+  }catch(e){
+    if(DATA.length){stempel(per());kabar('Stok terbaru belum bisa dimuat. Yang tampil adalah stok per '+HIDUP.per+' WITA. Periksa sinyal, lalu tekan Perbarui.')}
+    else{stempel('Data stok belum bisa dimuat.');kabar('Periksa sinyal, lalu tekan Perbarui.')}
+  }
+  sibuk=false;$('muat').disabled=false;
+}
+$('muat').addEventListener('click',perbarui);
+/* dibuka lagi sesudah lama ditinggal: periksa stok terbaru */
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&Date.now()-terakhir>10*6e4)perbarui()});
+try{var x=JSON.parse(localStorage.getItem(LS));if(sah(x))HIDUP=x}catch(e){}
+tombol();perbarui();
+})();
+</script>
+</body>
+</html>
