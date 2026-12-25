@@ -20,9 +20,9 @@
    di sini panggilannya diteruskan ke Apps Script, dan data bawaan dibuka dengan kunci yang dikirim server untuk akun ini. */
 window.__buatJembatan=function(P){
   /* P: {izin, panggil(isi) -> jawaban server, berkas(nama) -> teks} */
-  var I=P.izin,tabBoleh={},antre=[],jalan=0,sudah={},pada={},didik=null;Object.keys(I.tab).forEach(function(t){tabBoleh[t]=1});var utuh=function(t){return I.tab[t]==='penuh'};
+  var I=P.izin,tabBoleh={},antre=[],jalan=0,sudah={},pada={},didik=null;Object.keys(I.tab).forEach(function(t){tabBoleh[t]=1});var utuh=function(t){return I.tab[t]==='penuh'};var ORDER='DIHAPUS';
   var BERAT={Akhir_Transaksi_Sparepart:10,Akhir_Service:6,Akhir_Retur:6,Akhir_Gudang_Cacat:2,Akhir_HRD_Absensi:2,Akhir_HRD_Lembur:2,Akhir_Penjualan_Produk:2,Laporan_Pengiriman:4};
-  var bobot=function(t){return BERAT[t]||.5},tolak=function(c){return Promise.reject({code:c})};
+  var bobot=function(t){return /^Order_Dealer_/.test(t)?4:BERAT[t]||.5},tolak=function(c){return Promise.reject({code:c})};
   var KARTU={kd:'nama dealer',ki:'kode SKU',ks:'sales',kpo:'nomor PO',kp:'sparepart',ke:'karyawan',kdv:'divisi',kt:'teknisi',kg:'SPG',kbl:'bulan',km:'mobil',kc:'campaign',kb:'barang promosi'};
   var kartuBoleh=function(k){return I.kartu==='*'||I.kartu.indexOf(k)>=0};
   function halKini(){var h=location.hash.replace(/^#/,'');return I.tabHalaman[h]?h:I.halaman[0]}
@@ -31,11 +31,11 @@ window.__buatJembatan=function(P){
   function pompa(){while(jalan<3&&antre.length){var U={};(I.tabHalaman[halKini()]||[]).forEach(function(t){U[t]=1});antre.sort(function(a,b){return (U[b.t]||0)-(U[a.t]||0)||bobot(a.t)-bobot(b.t)});
       var k=[antre.shift()],n=bobot(k[0].t),depan=!!U[k[0].t];while(antre.length&&!!U[antre[0].t]===depan&&n+bobot(antre[0].t)<=6&&antre[0].segar===k[0].segar){n+=bobot(antre[0].t);k.push(antre.shift())}kirim(k)}}
   function kirim(k){jalan++;P.panggil({aksi:'baca',tab:k.map(function(x){return x.t}),segar:k[0].segar}).then(function(j){k.forEach(function(x){var z=j.tab&&j.tab[x.t];if(!z){x.g({code:'tool_error'});return}if(j.pada&&j.pada[x.t])pada[x.t]=j.pada[x.t];bukaGz(z).then(function(s){x.r(JSON.parse(s))}).catch(function(){x.g({code:'tool_error'})})})},function(e){k.forEach(function(x){x.g({code:e&&e.code||'server_unavailable'})})}).then(function(){jalan--;pompa()})}
-  function tab(t){if(!tabBoleh[t])return tolak('tool_error');var segar=!!sudah[t];sudah[t]=1;return new Promise(function(r,g){antre.push({t:t,segar:segar,r:r,g:g});clearTimeout(pompa.t);pompa.t=setTimeout(pompa,0)})}
+  function tab(t){if(!tabBoleh[t.replace(/^(Order_Dealer)_20\d\d$/,'$1')])return tolak('tool_error');var segar=!!sudah[t];sudah[t]=1;return new Promise(function(r,g){antre.push({t:t,segar:segar,r:r,g:g});clearTimeout(pompa.t);pompa.t=setTimeout(pompa,0)})}
   async function alat(nama,a){var m=/^'(.+?)'!(.*)$/.exec(a&&a.range||'');if(nama==='update_values'){if(!m||m[1]!=='Kontrol_Update'||!I.update)throw {code:'tool_error'};await P.panggil({aksi:'update',id:a.values[0][0]});return {}}
     if(nama!=='get_values'||!m)throw {code:'no_mcp'};if(m[1]==='Kontrol_Update')return {values:(await P.panggil({aksi:'cekupdate'})).values};
     if(m[1]==='Akhir_HRD_Karyawan'&&I.hrd.indexOf('tetap.DIDIK')>=0){didik=didik||data('tetap.DIDIK').then(function(t){window.__BW['tetap.DIDIK']=JSON.parse(t)}).catch(function(){didik=null});await didik}
-    return {values:await tab(m[1]==='Form Responses 1'?'Laporan_Pengiriman':m[1])}}
+    return {values:await tab(a.spreadsheetId===ORDER?'Order_Dealer_'+m[1]:m[1]==='Form Responses 1'?'Laporan_Pengiriman':m[1])}}
   /* data bawaan: HRD langsung dari server, lainnya berkas terkunci. Yang bukan hak akun ini tidak punya kunci. */
   function data(k){if(!I.data[k])return tolak('tidak_berhak');if(I.hrd.indexOf(k)>=0)return P.panggil({aksi:'data',k:k}).then(function(j){return bukaGz(j.z)});return P.berkas(k+(I.data[k]==='samar'?'~':''))}
   /* simpan berkas: di HP lewat menu bagikan (Simpan ke File, WhatsApp), di komputer langsung terunduh */
