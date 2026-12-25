@@ -23,14 +23,17 @@ h1{font-size:20px;margin:4px 0 2px}h2{font-size:15px;margin:0 0 6px}h3{font-size
 #gate{max-width:420px;margin-left:auto;margin-right:auto}#gF{display:flex;flex-direction:column;gap:12px;margin-top:12px}
 #gF input{width:100%;font:inherit;font-size:16px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:46px}
 #gB{min-height:46px;font-size:16px;font-weight:600;background:var(--fg);color:var(--bg);border-color:var(--fg)}#gB[disabled]{opacity:.6}#gU{margin-top:10px;min-height:44px}
-#gA{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}#gG{background:none;border:0;padding:0;min-height:44px;color:var(--fg2);text-decoration:underline;text-underline-offset:3px}#gK{display:flex;justify-content:center}
+#gA{margin-top:16px;text-align:center}#gK{display:flex;justify-content:center;min-height:44px}#gK[hidden],#gA[hidden]{display:none}
+#gL{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-top:6px;font-size:14px;color:var(--fg2);text-underline-offset:3px}#gL.utama{display:flex;min-height:50px;margin-top:0;border-radius:8px;background:#1a56c4;color:#fff;font-size:17px;font-weight:600;text-decoration:none}
+#gC{margin-top:14px;padding-top:8px;border-top:1px solid var(--line);text-align:center}#gC[hidden]{display:none}#gF{text-align:left}#gF[hidden]{display:none}#gS{background:none;border:0;padding:0 8px;min-height:44px;color:var(--fg2);text-decoration:underline;text-underline-offset:3px}
 #info{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;font-size:12px;color:var(--fg2);margin:8px 0 0}#info>span:last-child{display:flex;gap:8px;margin-left:auto}#info button{font-size:13px;min-height:40px}#info button[disabled]{opacity:.6}
 </style></head><body><div class="w">
 <header><h1 id="ttl">Target SPG/SPM</h1><p class="h" id="sub">Cabang Makassar, Januari sampai Desember 2026. Sumber: file Target_ACH_SPGM_2026. Omset termasuk PPN seperti di file.</p></header>
 <section class="c" id="gate"><h2 id="gT">Target SPG/SPM Makassar</h2><p class="h" id="gM" role="status">Membuka...</p>
-<form id="gF" hidden><div><label for="gE">Email terdaftar</label><input id="gE" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></div><div><label for="gP">Password</label><input id="gP" type="password" autocomplete="current-password" autocapitalize="characters" spellcheck="false" required></div><button type="submit" id="gB">Masuk</button></form>
-<button type="button" id="gU" hidden>Coba lagi</button>
-<div id="gA" hidden><button type="button" id="gG">Admin: masuk dengan Google</button><div id="gK"></div></div></section>
+<div id="gA" hidden><div id="gK"></div><a id="gL" href="https://accounts.google.com/">Masuk dengan Google</a></div>
+<div id="gC" hidden><button type="button" id="gS" aria-expanded="false" aria-controls="gF">Masuk dengan email dan password</button>
+<form id="gF" hidden><div><label for="gE">Email terdaftar</label><input id="gE" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></div><div><label for="gP">Password</label><input id="gP" type="password" autocomplete="current-password" autocapitalize="characters" spellcheck="false" required></div><button type="submit" id="gB">Masuk</button></form></div>
+<button type="button" id="gU" hidden>Coba lagi</button></section>
 <div id="info" hidden><span id="iT" role="status"></span><span><button type="button" id="iS">Perbarui</button><button type="button" id="iK">Keluar</button></span></div>
 <nav class="qb" id="tabs" hidden aria-label="Tab"><button type="button" data-t="all" aria-pressed="true">Semua SPG/SPM</button><button type="button" data-t="me" aria-pressed="false">Tampilan SPG (Saya)</button></nav>
 <div id="app" hidden>
@@ -289,7 +292,7 @@ applyTab();
 }
 /* ---- masuk dan data ---- */
 (function(){
-var API='https://script.google.com/macros/s/AKfycbyBaB7lszxppRMwwF3z6DZCukCCZvM0KYpiyfehtKvgLI5rapYHnajtHEFnWBGJl34D8g/exec',CLIENT_ID='873558053713-ub40dnks38ihltghvfuqndr8imqnat5p.apps.googleusercontent.com';
+var API='https://script.google.com/macros/s/AKfycbyBaB7lszxppRMwwF3z6DZCukCCZvM0KYpiyfehtKvgLI5rapYHnajtHEFnWBGJl34D8g/exec',CLIENT_ID='873558053713-ub40dnks38ihltghvfuqndr8imqnat5p.apps.googleusercontent.com',ALAMAT='https://korumotovlog-lang.github.io/kunjungan-service/target-spg/';
 /* membuka kunci akun dengan password, di HP ini saja; password tidak pernah dikirim */
 var KC=(function(){var S=crypto.subtle,te=new TextEncoder(),EC={name:'ECDH',namedCurve:'P-256'};
   function ub(s){return Uint8Array.from(atob(s),function(c){return c.charCodeAt(0)})}
@@ -304,8 +307,29 @@ function waktu(ms){var d=new Date(ms),h=new Date(),j=('0'+d.getHours()).slice(-2
 async function kirim(isi){for(var n=0;;n++){try{var r=await fetch(API+'?app=spg',{method:'POST',body:JSON.stringify(isi)}),j=await r.json();if(j.kode!=='GAGAL'||n>=2)return j}catch(e){if(n>=2)throw e}await jeda([1000,2500][n])}}
 
 /* ---- layar masuk ---- */
-function layar(t,o){o=o||{};$('gate').hidden=false;$('info').hidden=true;$('gM').textContent=t;$('gF').hidden=!o.form;$('gA').hidden=!o.form;$('gU').hidden=!o.ulang;$('gB').disabled=false}
-function minta(t){layar(t||'Masukkan email yang terdaftar dan password.',{form:true})}
+var AWAL='Masuk dengan akun Google yang emailnya terdaftar di kantor.';
+/* iPhone, iPad, dan aplikasi yang dipasang di layar utama: jendela kecil Google tidak bisa diandalkan, jadi pindah ke halaman Google lalu kembali */
+var LEWAT=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1||/Android/.test(navigator.userAgent)&&!!window.matchMedia&&matchMedia('(display-mode:standalone)').matches;
+function layar(t,o){o=o||{};$('gate').hidden=false;$('info').hidden=true;$('gM').textContent=t;$('gA').hidden=$('gC').hidden=!o.masuk;$('gU').hidden=!o.ulang;$('gB').disabled=false;if(o.masuk&&!LEWAT)tombolGoogle()}
+function minta(t){layar(t||AWAL,{masuk:true})}
+function formulir(b){$('gF').hidden=!b;$('gS').hidden=b;$('gS').setAttribute('aria-expanded',String(b))}
+$('gS').onclick=function(){formulir(true);$('gE').focus()};
+/* ---- Google ---- */
+async function masukGoogle(tk){layar('Memeriksa akun...');var j;try{j=await kirim({aksi:'google',token:tk})}catch(e){minta('Belum tersambung. Periksa sinyal, lalu coba lagi.');return}if(j.ok)terima(j);else minta(j.pesan)}
+var siapG=false;
+function tombolGoogle(){if(siapG)return;var isi=function(){if(siapG||!window.google||!google.accounts||!google.accounts.id)return;siapG=true;
+    google.accounts.id.initialize({client_id:CLIENT_ID,callback:function(r){masukGoogle(r.credential)},itp_support:true});
+    google.accounts.id.renderButton($('gK'),{theme:'filled_blue',size:'large',text:'signin_with',locale:'id',width:280})};
+  if(window.google&&google.accounts)return isi();if($('gsi'))return;var s=document.createElement('script');s.id='gsi';s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=isi;s.onerror=function(){s.remove();$('gK').hidden=true;$('gL').textContent='Masuk dengan Google';$('gL').className='utama'};document.head.appendChild(s)}
+/* s dan n (angka acak) dicocokkan saat kembali, supaya tanda masuk yang tidak diminta HP ini ditolak */
+function acak(){return Array.from(crypto.getRandomValues(new Uint8Array(16)),function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}
+$('gK').hidden=LEWAT;$('gL').className=LEWAT?'utama':'';$('gL').textContent=LEWAT?'Masuk dengan Google':'Tombol tidak jalan? Masuk lewat halaman Google';
+$('gL').onclick=function(){var s=acak(),n=acak();LS.set('jalan',{s:s,n:n,w:Date.now()});
+  this.href='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:CLIENT_ID,redirect_uri:ALAMAT,response_type:'id_token',scope:'openid email',state:s,nonce:n,prompt:'select_account',hl:'id'})};
+function kembali(){var h=location.hash;if(!/^#(.*&)?(id_token|error)=/.test(h))return null;var q=new URLSearchParams(h.slice(1)),t=LS.get('jalan'),k=q.get('id_token'),n='';LS.set('jalan',null);history.replaceState(null,'',location.pathname+location.search);
+  if(!t||q.get('state')!==t.s||!(Date.now()-t.w<9e5))return {pesan:'Login belum selesai. Tekan tombol Google sekali lagi.'};if(!k)return {pesan:'Login dibatalkan. Tekan tombol Google untuk mencoba lagi.'};
+  try{n=JSON.parse(atob(k.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).nonce}catch(e){}return n===t.n?{token:k}:{pesan:'Google belum mengenali akun ini. Coba lagi.'}}
+/* ---- email dan password ---- */
 function ambilKunci(em){if(!kunciEmail[em])kunciEmail[em]=(async function(){return kirim({aksi:'kunci',h:[await K.sha('apw:'+em),await K.sha('pw:'+em)]})})().catch(function(e){delete kunciEmail[em];throw e});return kunciEmail[em]}
 async function masukPassword(em,pw){
   var j=await ambilKunci(em);if(!j.ok){delete kunciEmail[em];return j}
@@ -316,10 +340,6 @@ $('gE').addEventListener('change',function(){var em=this.value.trim().toLowerCas
 $('gF').addEventListener('submit',async function(ev){ev.preventDefault();if($('gB').disabled)return;$('gB').disabled=true;$('gM').textContent='Memeriksa...';
   var j;try{j=await masukPassword($('gE').value.trim().toLowerCase(),$('gP').value.toUpperCase().replace(/[^A-Z0-9]/g,''))}catch(e){minta('Belum tersambung. Periksa sinyal, lalu coba lagi.');return}
   if(j.ok){$('gP').value='';terima(j)}else minta(j.pesan)});
-$('gG').onclick=function(){var isi=function(){if(!window.google||!google.accounts||!google.accounts.id){$('gM').textContent='Tombol masuk Google belum termuat. Periksa sinyal, lalu coba lagi.';return}
-    google.accounts.id.initialize({client_id:CLIENT_ID,callback:async function(r){$('gM').textContent='Memeriksa...';var j;try{j=await kirim({aksi:'google',token:r.credential})}catch(e){minta('Belum tersambung. Periksa sinyal, lalu coba lagi.');return}if(j.ok)terima(j);else minta(j.pesan)},itp_support:true});
-    $('gG').hidden=true;google.accounts.id.renderButton($('gK'),{theme:'outline',size:'large',text:'signin_with',locale:'id'})};
-  if(window.google&&google.accounts)return isi();var s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=s.onerror=isi;document.head.appendChild(s)};
 
 /* ---- tampilkan data; pilihan yang sedang dibuka tidak berubah saat data diperbarui ---- */
 var PILIH=['fLo','fHi','fSl','fBr','fQ','meSel'];
@@ -343,7 +363,8 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden&&kin
 if(!window.crypto||!crypto.subtle){layar('Browser ini belum didukung. Gunakan Chrome, Edge, Firefox atau Safari versi terbaru.');return}
 K=KC();
 var d=LS.get('data'),p='';try{p=sessionStorage.getItem('tspg.pesan')||'';sessionStorage.removeItem('tspg.pesan')}catch(e){}
-if(!LS.get('sesi')){minta(p);return}
+var bl=kembali();if(bl&&bl.token){LS.set('sesi',null);LS.set('data',null);masukGoogle(bl.token);return}
+if(!LS.get('sesi')){minta(bl&&bl.pesan||p);return}
 if(d&&d.D&&d.mode){try{gambar(d.D,d.mode)}catch(e){kini=null;LS.set('data',null)}}
 if(!kini)layar('Membuka...');segarkan();
 })();
