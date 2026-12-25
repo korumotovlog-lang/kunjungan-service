@@ -68,7 +68,7 @@ function layar(t,o){o=o||{};$('msk').hidden=false;$('mskT').textContent=t;$('msk
 var jeda=function(ms){return new Promise(function(r){setTimeout(r,ms)})};
 async function kirim(isi){for(var n=0;;n++){try{var r=await fetch(API_URL,{method:'POST',body:JSON.stringify(isi)});var j=await r.json();if(j.kode!=='GAGAL'||n>=2)return j}catch(e){if(n>=3)throw {code:'server_unavailable'}}await jeda([1000,2500,5000][n])}}
 /* panggilan dari dashboard: bila sesi habis, minta masuk lagi lalu ulangi */
-async function panggil(isi){for(var n=0;n<3;n++){var j=await kirim(Object.assign({sesi:sesi},isi));if(j.ok)return j;if(j.kode==='MASUK'){await mintaMasuk('Sesi Anda sudah habis. Silakan masuk lagi.');continue}if(j.kode==='TIDAK_TERDAFTAR'){keluar(j.pesan);throw {code:'blocked'}}throw {code:'tool_error'}}throw {code:'tool_error'}}
+async function panggil(isi){for(var n=0;n<3;n++){var j=await kirim(Object.assign({sesi:sesi},isi));if(j.ok){/* hak akun berubah: buka ulang dengan halaman yang baru */if(terpasang&&j.peran&&j.peran!==izin.peran){location.reload();return new Promise(function(){})}return j}if(j.kode==='MASUK'){await mintaMasuk('Sesi Anda sudah habis. Silakan masuk lagi.');continue}if(j.kode==='TIDAK_TERDAFTAR'){keluar(j.pesan);throw {code:'blocked'}}throw {code:'tool_error'}}throw {code:'tool_error'}}
 function mintaMasuk(t){if(!tungguMasuk){tungguMasuk={};tungguMasuk.p=new Promise(function(r){tungguMasuk.r=r});layar(t,{google:true})}return tungguMasuk.p}
 /* ---- berkas terkunci ---- */
 function unduh(id){return ambilan[id]||(ambilan[id]=fetch('d/'+id+'.bin?v='+VERSI[id]).then(function(r){if(!r.ok)throw Error('berkas '+r.status);return r.arrayBuffer()}).catch(function(e){delete ambilan[id];throw e}))}
@@ -82,7 +82,7 @@ function bersih(){try{Object.keys(localStorage).forEach(function(k){if(/^dgb(app
 function keluar(t){bersih();if(window.google&&google.accounts&&google.accounts.id)google.accounts.id.disableAutoSelect();if(terpasang){try{sessionStorage.setItem('dgbapp.pesan',t||'')}catch(e){}location.reload();return}sesi=null;layar(t||'Masuk dengan akun Google yang sudah didaftarkan.',{google:true})}
 async function masuk(dengan){layar('Memeriksa akun...',{putar:true});var j;try{j=await kirim(Object.assign({aksi:'masuk'},dengan))}catch(e){layar('Belum tersambung. Periksa sinyal, lalu coba lagi.',{ulang:true});return}
   if(!j.ok){if(j.kode==='TIDAK_TERDAFTAR')keluar('Akun '+j.email+' belum terdaftar. Masuk dengan akun lain, atau minta kepala cabang mendaftarkan email ini.');else if(j.kode==='MASUK')keluar(dengan.token?'Google belum mengenali akun ini. Coba lagi.':'');else layar(j.pesan||'Belum bisa masuk.',{ulang:true});return}
-  if(LS.get('akun')&&LS.get('akun')!==j.email)bersih();LS.set('akun',j.email);sesi=j.sesi;LS.set('sesi',sesi);if(terpasang){if(j.email!==izin.email){location.reload();return}$('msk').hidden=true;var t=tungguMasuk;tungguMasuk=null;if(t)t.r();return}
+  if(LS.get('akun')&&LS.get('akun')!==j.email)bersih();LS.set('akun',j.email);sesi=j.sesi;LS.set('sesi',sesi);if(terpasang){if(j.email!==izin.email||j.peran!==izin.peran){location.reload();return}$('msk').hidden=true;var t=tungguMasuk;tungguMasuk=null;if(t)t.r();return}
   izin=j;LS.set('ids',Object.keys(j.berkas).slice(0,2).map(function(k){return j.berkas[k][0]}));pasang()}
 /* ---- pasang dashboard sesudah akun diterima ---- */
 async function pasang(){layar('Membuka dashboard...',{putar:true});var bantu=Object.keys(izin.berkas).filter(function(k){return k.indexOf('bantu.')===0})[0],A,B;
